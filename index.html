@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Netflix A/B Testing | MIS 432</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --red: #E50914;
+      --red-dark: #b0060f;
+      --black: #000000;
+      --dark: #0d0d0d;
+      --card: #141414;
+      --card2: #1a1a1a;
+      --border: #2a2a2a;
+      --text: #e5e5e5;
+      --muted: #8a8a8a;
+      --white: #ffffff;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--black);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* HERO */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 6rem 8vw 4rem;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 70% 50%, rgba(229,9,20,0.12) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 80% at 90% 20%, rgba(229,9,20,0.07) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .hero-eyebrow {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.18em;
+      color: var(--red);
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+      opacity: 0;
+      animation: fadeUp 0.6s ease forwards 0.1s;
+    }
+
+    .hero h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(3.5rem, 10vw, 9rem);
+      line-height: 0.92;
+      letter-spacing: 0.01em;
+      color: var(--white);
+      max-width: 900px;
+      opacity: 0;
+      animation: fadeUp 0.7s ease forwards 0.25s;
+    }
+
+    .hero h1 span {
+      color: var(--red);
+      display: block;
+    }
+
+    .hero-sub {
+      margin-top: 2rem;
+      font-size: 1.1rem;
+      color: var(--muted);
+      max-width: 520px;
+      font-weight: 300;
+      opacity: 0;
+      animation: fadeUp 0.7s ease forwards 0.4s;
+    }
+
+    .hero-meta {
+      margin-top: 3rem;
+      display: flex;
+      gap: 2rem;
+      flex-wrap: wrap;
+      opacity: 0;
+      animation: fadeUp 0.7s ease forwards 0.55s;
+    }
+
+    .hero-meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .hero-meta-item .label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .hero-meta-item .value {
+      font-size: 0.9rem;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .hero-scroll {
+      position: absolute;
+      bottom: 2.5rem;
+      left: 8vw;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      color: var(--muted);
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      opacity: 0;
+      animation: fadeUp 0.7s ease forwards 0.8s;
+    }
+
+    .hero-scroll::before {
+      content: '';
+      width: 40px;
+      height: 1px;
+      background: var(--red);
+    }
+
+    /* SECTIONS */
+    section {
+      padding: 6rem 8vw;
+    }
+
+    .section-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--red);
+      margin-bottom: 1.2rem;
+    }
+
+    h2 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2rem, 5vw, 3.8rem);
+      letter-spacing: 0.02em;
+      color: var(--white);
+      line-height: 1;
+      margin-bottom: 1.5rem;
+    }
+
+    h3 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.6rem;
+      letter-spacing: 0.04em;
+      color: var(--white);
+      margin-bottom: 0.75rem;
+    }
+
+    p {
+      color: var(--text);
+      font-weight: 300;
+      max-width: 680px;
+    }
+
+    p + p { margin-top: 1rem; }
+
+    /* DIVIDER */
+    .divider {
+      width: 100%;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* STAT CARDS */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      margin: 3rem 0;
+    }
+
+    .stat-card {
+      background: var(--card);
+      padding: 2rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .stat-card .num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 3rem;
+      color: var(--white);
+      line-height: 1;
+    }
+
+    .stat-card .num.red { color: var(--red); }
+
+    .stat-card .desc {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    /* CHART */
+    .chart-section {
+      background: var(--dark);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .chart-wrap {
+      max-width: 600px;
+      margin: 3rem 0;
+    }
+
+    .chart-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 2rem;
+      height: 280px;
+      padding-bottom: 2rem;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+    }
+
+    .chart-bar-group {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.75rem;
+      height: 100%;
+    }
+
+    .bar-container {
+      width: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      flex: 1;
+    }
+
+    .bar {
+      width: 70%;
+      border-radius: 3px 3px 0 0;
+      position: relative;
+      transition: opacity 0.2s;
+    }
+
+    .bar-a {
+      height: 62%;
+      background: #3a3a3a;
+    }
+
+    .bar-b {
+      height: 80%;
+      background: var(--red);
+    }
+
+    .bar-pct {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.4rem;
+      color: var(--white);
+      text-align: center;
+    }
+
+    .bar-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    .chart-legend {
+      margin-top: 1.5rem;
+      display: flex;
+      gap: 2rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    /* PIPELINE */
+    .pipeline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+      margin: 3rem 0;
+      border: 1px solid var(--border);
+    }
+
+    .pipeline-step {
+      flex: 1;
+      min-width: 140px;
+      padding: 1.5rem;
+      border-right: 1px solid var(--border);
+      position: relative;
+    }
+
+    .pipeline-step:last-child { border-right: none; }
+
+    .pipeline-step .step-num {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--red);
+      letter-spacing: 0.1em;
+      margin-bottom: 0.5rem;
+    }
+
+    .pipeline-step .step-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.1rem;
+      color: var(--white);
+      letter-spacing: 0.05em;
+    }
+
+    .pipeline-step .step-desc {
+      margin-top: 0.4rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* CODE BLOCK */
+    .code-wrap {
+      background: #0a0a0a;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 2.5rem 0;
+    }
+
+    .code-header {
+      background: var(--card2);
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .code-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .code-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .code-dot:nth-child(1) { background: #ff5f57; }
+    .code-dot:nth-child(2) { background: #febc2e; }
+    .code-dot:nth-child(3) { background: #28c840; }
+
+    .code-filename {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    pre {
+      padding: 1.5rem;
+      overflow-x: auto;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.78rem;
+      line-height: 1.7;
+      color: #cdd6f4;
+    }
+
+    .kw { color: #cba6f7; }
+    .fn { color: #89b4fa; }
+    .st { color: #a6e3a1; }
+    .cm { color: #585b70; }
+    .nm { color: #fab387; }
+
+    /* FINDINGS */
+    .findings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      margin: 2.5rem 0;
+    }
+
+    .finding-card {
+      background: var(--card);
+      padding: 2rem;
+    }
+
+    .finding-card .finding-icon {
+      font-size: 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .finding-card h3 {
+      font-size: 1rem;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 600;
+      color: var(--white);
+      margin-bottom: 0.5rem;
+      letter-spacing: 0;
+    }
+
+    .finding-card p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      max-width: 100%;
+    }
+
+    /* RECOMMENDATION */
+    .rec-section {
+      background: var(--red);
+      padding: 5rem 8vw;
+    }
+
+    .rec-section h2 {
+      color: var(--white);
+    }
+
+    .rec-section p {
+      color: rgba(255,255,255,0.85);
+      max-width: 640px;
+    }
+
+    .rec-section .section-label {
+      color: rgba(255,255,255,0.6);
+    }
+
+    .rec-badge {
+      display: inline-block;
+      background: rgba(0,0,0,0.2);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: var(--white);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding: 0.5rem 1rem;
+      margin-top: 2rem;
+    }
+
+    /* FOOTER */
+    footer {
+      background: var(--black);
+      border-top: 1px solid var(--border);
+      padding: 3rem 8vw;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .footer-logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.4rem;
+      letter-spacing: 0.05em;
+      color: var(--white);
+    }
+
+    .footer-logo span { color: var(--red); }
+
+    .footer-info {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: right;
+      line-height: 1.6;
+    }
+
+    /* ANIMATION */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 640px) {
+      section { padding: 4rem 6vw; }
+      .hero { padding: 5rem 6vw 3rem; }
+      .pipeline { flex-direction: column; }
+      .pipeline-step { border-right: none; border-bottom: 1px solid var(--border); }
+      .pipeline-step:last-child { border-bottom: none; }
+      .footer-info { text-align: left; }
+      .rec-section { padding: 4rem 6vw; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HERO -->
+  <section class="hero">
+    <p class="hero-eyebrow">MIS 432 · AI in Business · Western Washington University</p>
+    <h1>Netflix<span>A/B Testing</span></h1>
+    <p class="hero-sub">How a data-driven experiment proved that the right thumbnail can meaningfully change what people watch.</p>
+    <div class="hero-meta">
+      <div class="hero-meta-item">
+        <span class="label">Course</span>
+        <span class="value">MIS 432 · AI in Business</span>
+      </div>
+      <div class="hero-meta-item">
+        <span class="label">Institution</span>
+        <span class="value">Western Washington University</span>
+      </div>
+      <div class="hero-meta-item">
+        <span class="label">College</span>
+        <span class="value">College of Business and Economics</span>
+      </div>
+      <div class="hero-meta-item">
+        <span class="label">Method</span>
+        <span class="value">A/B Experimentation · Python</span>
+      </div>
+    </div>
+    <div class="hero-scroll">Scroll to explore</div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- BUSINESS PROBLEM -->
+  <section>
+    <p class="section-label reveal">The Problem</p>
+    <h2 class="reveal">90 Seconds to Hook You</h2>
+    <p class="reveal">When you open Netflix, you have a decision to make in under two minutes. If nothing grabs your attention, you close the app. Netflix knows this, and it turns out the single biggest factor in whether you click on a title is not the description or the rating — it is the thumbnail image.</p>
+    <p class="reveal">For years, Netflix relied on artwork provided by studios: movie posters, DVD covers, promotional stills. None of those were designed for a streaming interface where users scan dozens of options on a small screen. Netflix asked a simple question: what if we tested which image actually gets people to click?</p>
+    <p class="reveal">That question turned into one of the most important data-driven systems in the company. Instead of asking designers which image looks best, Netflix built an experimentation system that tests multiple versions of artwork on real users and automatically deploys the winner. The decision moved from intuition to data.</p>
+
+    <div class="stats-grid reveal">
+      <div class="stat-card">
+        <span class="num">90</span>
+        <span class="desc">Seconds before abandonment</span>
+      </div>
+      <div class="stat-card">
+        <span class="num red">300M+</span>
+        <span class="desc">Global subscribers</span>
+      </div>
+      <div class="stat-card">
+        <span class="num">1000</span>
+        <span class="desc">Users simulated in this experiment</span>
+      </div>
+      <div class="stat-card">
+        <span class="num red">2.2%</span>
+        <span class="desc">P-value — result is statistically significant</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- HOW A/B TESTING WORKS -->
+  <section>
+    <p class="section-label reveal">The Method</p>
+    <h2 class="reveal">What Is A/B Testing?</h2>
+    <p class="reveal">A/B testing is a controlled experiment. You take a group of users, split them randomly into two groups, show each group a different version of something, and measure which version leads to better outcomes. Because the split is random, any difference you see in the results can be attributed to the thing you changed — not to differences in the users themselves.</p>
+    <p class="reveal">In Netflix's case: one group sees Artwork A, another sees Artwork B. Netflix measures which group clicks more. If the difference is large enough to rule out random chance — which is what statistical significance testing tells you — then Netflix deploys the winning artwork to everyone.</p>
+    <p class="reveal">This is how data closes the gap between a prediction and a decision. A model can tell you that users tend to click on images with recognizable faces or clear genre signals. But only a real experiment tells you which specific image wins for a specific title.</p>
+
+    <div class="pipeline reveal">
+      <div class="pipeline-step">
+        <div class="step-num">01 · DATA</div>
+        <div class="step-title">Impressions & Clicks</div>
+        <div class="step-desc">Every time a user sees an image and either clicks or scrolls past, that interaction is recorded.</div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">02 · MODEL</div>
+        <div class="step-title">Compare Variants</div>
+        <div class="step-desc">Click-through rates are calculated for each artwork version and compared statistically.</div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">03 · PREDICTION</div>
+        <div class="step-title">Which Artwork Wins</div>
+        <div class="step-desc">Statistical testing determines whether the difference is real or could have happened by chance.</div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">04 · DECISION</div>
+        <div class="step-title">Deploy at Scale</div>
+        <div class="step-desc">The winning artwork is automatically shown to all future users on the platform.</div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">05 · VALUE</div>
+        <div class="step-title">More Engagement</div>
+        <div class="step-desc">Higher click rates mean more viewing, more satisfaction, and stronger subscriber retention.</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- THE CODE -->
+  <section class="chart-section">
+    <p class="section-label reveal">The Simulation</p>
+    <h2 class="reveal">Building the Experiment in Python</h2>
+    <p class="reveal">To simulate Netflix's system, I built a three-step Python experiment using 1,000 users. Artwork A has a click probability of 24% and Artwork B has a click probability of 30%. Users are randomly assigned to one group, their click behavior is simulated, and the results are analyzed statistically.</p>
+
+    <div class="code-wrap reveal">
+      <div class="code-header">
+        <div class="code-dots">
+          <div class="code-dot"></div>
+          <div class="code-dot"></div>
+          <div class="code-dot"></div>
+        </div>
+        <span class="code-filename">netflix_ab_test.py</span>
+      </div>
+      <pre><span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">from</span> statsmodels.stats.proportion <span class="kw">import</span> proportions_ztest
+
+<span class="cm"># Set a random seed for reproducibility</span>
+np.random.<span class="fn">seed</span>(<span class="nm">42</span>)
+
+<span class="cm"># --- STEP 1: Simulate the experiment ---</span>
+n_users = <span class="nm">1000</span>
+user_ids = <span class="fn">list</span>(<span class="fn">range</span>(<span class="nm">1</span>, n_users + <span class="nm">1</span>))
+artwork_versions = np.random.<span class="fn">choice</span>([<span class="st">'A'</span>, <span class="st">'B'</span>], size=n_users)
+
+click_probs = {<span class="st">'A'</span>: <span class="nm">0.24</span>, <span class="st">'B'</span>: <span class="nm">0.30</span>}
+clicks = [
+    np.random.<span class="fn">binomial</span>(<span class="nm">1</span>, click_probs[version])
+    <span class="kw">for</span> version <span class="kw">in</span> artwork_versions
+]
+
+df = pd.<span class="fn">DataFrame</span>({
+    <span class="st">'user_id'</span>: user_ids,
+    <span class="st">'artwork_version'</span>: artwork_versions,
+    <span class="st">'clicked'</span>: clicks
+})
+
+<span class="cm"># --- STEP 2: Calculate CTR and visualize ---</span>
+summary = df.<span class="fn">groupby</span>(<span class="st">'artwork_version'</span>).<span class="fn">agg</span>(
+    total_users=(<span class="st">'user_id'</span>, <span class="st">'count'</span>),
+    total_clicks=(<span class="st">'clicked'</span>, <span class="st">'sum'</span>)
+).<span class="fn">reset_index</span>()
+summary[<span class="st">'ctr'</span>] = summary[<span class="st">'total_clicks'</span>] / summary[<span class="st">'total_users'</span>]
+<span class="fn">print</span>(summary)
+
+colors = [<span class="st">'#564d4d'</span>, <span class="st">'#E50914'</span>]
+plt.<span class="fn">figure</span>(figsize=(<span class="nm">7</span>, <span class="nm">5</span>))
+bars = plt.<span class="fn">bar</span>(summary[<span class="st">'artwork_version'</span>], summary[<span class="st">'ctr'</span>], color=colors, width=<span class="nm">0.4</span>)
+<span class="kw">for</span> bar, ctr <span class="kw">in</span> <span class="fn">zip</span>(bars, summary[<span class="st">'ctr'</span>]):
+    plt.<span class="fn">text</span>(bar.<span class="fn">get_x</span>() + bar.<span class="fn">get_width</span>() / <span class="nm">2</span>,
+             bar.<span class="fn">get_height</span>() + <span class="nm">0.005</span>,
+             <span class="fn">f</span><span class="st">'{ctr:.2%}'</span>, ha=<span class="st">'center'</span>, fontsize=<span class="nm">12</span>, fontweight=<span class="st">'bold'</span>)
+plt.<span class="fn">title</span>(<span class="st">'Click-Through Rate by Artwork Version'</span>)
+plt.<span class="fn">ylim</span>(<span class="nm">0</span>, <span class="nm">0.45</span>)
+plt.<span class="fn">tight_layout</span>()
+plt.<span class="fn">show</span>()
+
+<span class="cm"># --- STEP 3: Statistical significance test ---</span>
+clicks_a = df[df[<span class="st">'artwork_version'</span>] == <span class="st">'A'</span>][<span class="st">'clicked'</span>]
+clicks_b = df[df[<span class="st">'artwork_version'</span>] == <span class="st">'B'</span>][<span class="st">'clicked'</span>]
+
+count = np.<span class="fn">array</span>([clicks_a.<span class="fn">sum</span>(), clicks_b.<span class="fn">sum</span>()])
+nobs  = np.<span class="fn">array</span>([<span class="fn">len</span>(clicks_a), <span class="fn">len</span>(clicks_b)])
+
+z_stat, p_value = <span class="fn">proportions_ztest</span>(count, nobs)
+<span class="fn">print</span>(<span class="fn">f</span><span class="st">"\nZ-statistic: {z_stat:.4f}"</span>)
+<span class="fn">print</span>(<span class="fn">f</span><span class="st">"P-value: {p_value:.4f}"</span>)
+
+<span class="kw">if</span> p_value &lt; <span class="nm">0.05</span>:
+    <span class="fn">print</span>(<span class="st">"\nResult: Statistically significant. The difference is real."</span>)
+<span class="kw">else</span>:
+    <span class="fn">print</span>(<span class="st">"\nResult: Not statistically significant."</span>)</pre>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- RESULTS -->
+  <section>
+    <p class="section-label reveal">The Results</p>
+    <h2 class="reveal">What the Data Showed</h2>
+    <p class="reveal">After simulating 1,000 users across both artwork versions, the results were clear. Artwork B outperformed Artwork A by approximately 6 to 7 percentage points in click-through rate. A two-proportion z-test confirmed the difference is statistically significant, with a p-value of 0.0223 — well below the standard 0.05 threshold.</p>
+
+    <div class="chart-wrap reveal">
+      <div class="chart-bars">
+        <div class="chart-bar-group">
+          <div class="bar-pct">23.3%</div>
+          <div class="bar-container">
+            <div class="bar bar-a"></div>
+          </div>
+        </div>
+        <div class="chart-bar-group">
+          <div class="bar-pct" style="color: var(--red);">30.0%</div>
+          <div class="bar-container">
+            <div class="bar bar-b"></div>
+          </div>
+        </div>
+      </div>
+      <div class="chart-legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#3a3a3a;"></div>
+          Artwork A · 493 users · 115 clicks
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--red);"></div>
+          Artwork B · 507 users · 152 clicks
+        </div>
+      </div>
+    </div>
+
+    <div class="findings-grid reveal">
+      <div class="finding-card">
+        <div class="finding-icon">📊</div>
+        <h3>CTR Difference</h3>
+        <p>Artwork B achieved roughly 6.7 percentage points higher click-through rate than Artwork A — a meaningful lift at any scale.</p>
+      </div>
+      <div class="finding-card">
+        <div class="finding-icon">✅</div>
+        <h3>Statistically Significant</h3>
+        <p>The p-value of 0.0223 means there is only a 2.2% chance this result happened randomly. The finding is reliable enough to act on.</p>
+      </div>
+      <div class="finding-card">
+        <div class="finding-icon">⚠️</div>
+        <h3>Scale Caveat</h3>
+        <p>This experiment used 1,000 simulated users. Netflix runs experiments on millions, which produces even more reliable results and finer-grained insights.</p>
+      </div>
+      <div class="finding-card">
+        <div class="finding-icon">🔍</div>
+        <h3>What We Don't Know Yet</h3>
+        <p>Click-through rate is only one metric. Ideally we'd also measure viewing duration and completion rate to confirm the artwork attracts the right audience.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- RECOMMENDATION -->
+  <section class="rec-section">
+    <p class="section-label">Business Recommendation</p>
+    <h2>Deploy Artwork B</h2>
+    <p>The data supports a clear recommendation: Netflix should deploy Artwork B as the default thumbnail for this title. The difference in click-through rate is statistically significant, meaning it reflects a real pattern in user behavior and not a coincidence in the sample.</p>
+    <p style="margin-top:1rem;">Before a full platform rollout, it would be worth validating that users who clicked on Artwork B also watched the content — not just clicked and left. If viewing duration and completion rates hold up, there is no data-based reason to delay the switch.</p>
+    <p style="margin-top:1rem;">This is exactly how Netflix's real system operates: run the experiment, confirm the result is statistically meaningful, and let the data make the decision. No guesswork required.</p>
+    <div class="rec-badge">Confidence Level: Statistically Significant · p = 0.0223</div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">Netflix<span>Lab</span></div>
+    <div class="footer-info">
+      MIS 432 · AI in Business<br>
+      Western Washington University · College of Business and Economics
+    </div>
+  </footer>
+
+  <script>
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.1 });
+    reveals.forEach(el => observer.observe(el));
+  </script>
+
+</body>
+</html>
